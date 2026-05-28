@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retirada de EPI — XES1</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #FFE600 0%, #f5d800 100%);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header .logo {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #333;
+      letter-spacing: -1px;
+    }
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #333;
+    }
+    header span.sub {
+      font-size: 0.8rem;
+      color: #555;
+      font-weight: 400;
+    }
+
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 2px solid #e0e0e0;
+      padding: 0 20px;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #777;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: #333;
+      border-bottom-color: #FFE600;
+    }
+    .tab-btn:hover { color: #333; }
+
+    .tab-panel { display: none; padding: 24px 20px; max-width: 700px; margin: 0 auto; }
+    .tab-panel.active { display: block; }
+
+    /* ─── FORM ─── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2 .icon { font-size: 1.2rem; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 5px;
+      margin-top: 14px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    select, input[type="date"], input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: #333;
+      background: #fafafa;
+      transition: border-color 0.2s;
+      appearance: auto;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #FFE600;
+      background: #fff;
+    }
+
+    .epi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .epi-item {
+      border: 1.5px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafafa;
+      transition: all 0.2s;
+    }
+    .epi-item:has(input[type="checkbox"]:checked) {
+      border-color: #FFE600;
+      background: #fffde6;
+    }
+    .epi-item label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #333;
+    }
+    .epi-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #333;
+    }
+    .epi-item .qty-row {
+      display: none;
+      margin-top: 10px;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .epi-item:has(input[type="checkbox"]:checked) .qty-row { display: flex; }
+    .epi-item .qty-row input {
+      width: 62px;
+      padding: 6px 8px;
+      font-size: 0.88rem;
+    }
+    .epi-item .qty-row span { font-size: 0.8rem; color: #777; }
+    .epi-item .size-row {
+      display: none;
+      margin-top: 8px;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .epi-item:has(input[type="checkbox"]:checked) .size-row { display: flex; }
+    .size-btn {
+      padding: 4px 10px;
+      border: 1.5px solid #ddd;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #555;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .size-btn.num {
+      padding: 4px 7px;
+      font-size: 0.72rem;
+    }
+    .size-btn.selected {
+      border-color: #333;
+      background: #333;
+      color: #FFE600;
+    }
+
+    .motivo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .motivo-btn {
+      padding: 10px 8px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      background: #fafafa;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #555;
+      text-align: center;
+      transition: all 0.15s;
+      line-height: 1.3;
+    }
+    .motivo-btn:hover { border-color: #bbb; background: #f0f0f0; }
+    .motivo-btn.selected {
+      border-color: #333;
+      background: #333;
+      color: #FFE600;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: #FFE600;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #333;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+    .btn-primary:hover { background: #f5d800; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .collaborator-info {
+      background: #f7f7f7;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: #444;
+      margin-top: 8px;
+      display: none;
+    }
+    .collaborator-info.visible { display: block; }
+    .collaborator-info strong { color: #333; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #333;
+      color: #FFE600;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ─── HISTORY ─── */
+    .history-filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .history-filters select {
+      width: auto;
+      min-width: 160px;
+      flex: 1;
+    }
+    .btn-export {
+      padding: 10px 16px;
+      background: #333;
+      color: #FFE600;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-export:hover { background: #444; }
+
+    .tl-section {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .tl-header {
+      background: #333;
+      color: #FFE600;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tl-header .tl-count {
+      background: #FFE600;
+      color: #333;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .tl-body { padding: 12px; }
+
+    .record-item {
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+    .record-item:last-child { margin-bottom: 0; }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .record-name { font-weight: 700; color: #222; font-size: 0.92rem; }
+    .record-date { font-size: 0.78rem; color: #888; }
+    .record-epis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .epi-tag {
+      background: #f0f0f0;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.78rem;
+      color: #444;
+      font-weight: 600;
+    }
+    .epi-tag .qty { color: #333; font-weight: 700; }
+    .record-total {
+      font-size: 0.78rem;
+      color: #888;
+      margin-top: 6px;
+    }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .btn-del:hover { color: #e53935; background: #ffeaea; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+    /* ─── STATS ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .stat-card .num { font-size: 2rem; font-weight: 900; color: #333; }
+    .stat-card .lbl { font-size: 0.75rem; color: #777; margin-top: 4px; }
+
+    .collab-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .collab-table th {
+      background: #333;
+      color: #FFE600;
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.8rem;
+    }
+    .collab-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .collab-table tr:last-child td { border-bottom: none; }
+    .collab-table tr:hover td { background: #fafafa; }
+    .badge {
+      background: #FFE600;
+      color: #333;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* ─── QR ─── */
+    #qr-section { text-align: center; padding: 30px 20px; }
+    #qr-section h2 { font-size: 1rem; color: #555; margin-bottom: 20px; }
+    #qrcode-display { display: inline-block; padding: 16px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+    #qr-url { font-size: 0.75rem; color: #aaa; margin-top: 12px; word-break: break-all; max-width: 400px; margin-left: auto; margin-right: auto; }
+    .btn-print { margin-top: 16px; padding: 12px 28px; background: #333; color: #FFE600; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .btn-print:hover { background: #444; }
+
+    @media (max-width: 480px) {
+      .tab-btn { padding: 10px 12px; font-size: 0.82rem; }
+      .epi-grid { grid-template-columns: 1fr 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🦺</div>
+  <div>
+    <h1>Retirada de EPI <span class="sub">— XES1</span></h1>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('form')">📋 Registrar</button>
+  <button class="tab-btn" onclick="showTab('history')">📂 Histórico</button>
+  <button class="tab-btn" onclick="showTab('stats')">📊 Resumo</button>
+  <button class="tab-btn" onclick="showTab('qr')">🔲 QR Code</button>
+</div>
+
+<!-- ══════════ FORM TAB ══════════ -->
+<div id="tab-form" class="tab-panel active">
+
+  <div class="card">
+    <h2><span class="icon">📋</span> Nova Retirada</h2>
+
+    <label for="inp-date">Data da Retirada</label>
+    <input type="date" id="inp-date" />
+
+    <label for="sel-tl">Team Leader</label>
+    <select id="sel-tl" onchange="onTLChange()">
+      <option value="">— Selecione o TL —</option>
+    </select>
+
+    <label for="sel-collab">Colaborador</label>
+    <select id="sel-collab" onchange="onCollabChange()">
+      <option value="">— Selecione o colaborador —</option>
+    </select>
+
+    <div class="collaborator-info" id="collab-info"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="icon">🦺</span> EPIs Retirados</h2>
+    <div class="epi-grid" id="epi-grid"></div>
+  </div>
+
+  <div class="card" style="padding-bottom:20px">
+    <label>Motivo da Retirada</label>
+    <div class="motivo-grid" id="motivo-grid">
+      <button type="button" class="motivo-btn" data-motivo="Primeira entrega" onclick="selectMotivo(this)">🆕 Primeira entrega</button>
+      <button type="button" class="motivo-btn" data-motivo="Desgaste" onclick="selectMotivo(this)">🔧 Desgaste</button>
+      <button type="button" class="motivo-btn" data-motivo="Perda" onclick="selectMotivo(this)">❌ Perda</button>
+      <button type="button" class="motivo-btn" data-motivo="Esquecimento" onclick="selectMotivo(this)">😶 Esquecimento</button>
+      <button type="button" class="motivo-btn" data-motivo="Suja por avaria" onclick="selectMotivo(this)">⚠️ Suja por avaria</button>
+    </div>
+
+    <label for="inp-obs">Observações (opcional)</label>
+    <input type="text" id="inp-obs" placeholder="Detalhes adicionais..." />
+    <button class="btn-primary" style="margin-top:16px" onclick="submitForm()">✔ Registrar Retirada</button>
+  </div>
+
+</div>
+
+<!-- ══════════ HISTORY TAB ══════════ -->
+<div id="tab-history" class="tab-panel">
+
+  <div class="history-filters">
+    <select id="filter-tl" onchange="renderHistory()">
+      <option value="">Todos os TLs</option>
+    </select>
+    <select id="filter-epi" onchange="renderHistory()">
+      <option value="">Todos os EPIs</option>
+    </select>
+    <button class="btn-export" onclick="exportCSV()">⬇ Exportar CSV</button>
+  </div>
+
+  <div id="history-container"></div>
+</div>
+
+<!-- ══════════ STATS TAB ══════════ -->
+<div id="tab-stats" class="tab-panel">
+
+  <div class="stats-grid" id="stats-top"></div>
+
+  <div class="card">
+    <h2><span class="icon">👤</span> Retiradas por Colaborador</h2>
+    <table class="collab-table" id="collab-stats-table">
+      <thead>
+        <tr>
+          <th>Colaborador</th>
+          <th>TL</th>
+          <th>Total EPIs</th>
+          <th>Registros</th>
+        </tr>
+      </thead>
+      <tbody id="collab-stats-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════ QR TAB ══════════ -->
+<div id="tab-qr" class="tab-panel">
+  <div id="qr-section">
+
+    <div id="qr-alert-local" style="display:none; background:#fff8e1; border:1.5px solid #FFE600; border-radius:10px; padding:16px; margin-bottom:20px; font-size:0.85rem; color:#555; line-height:1.6;">
+      <strong style="color:#333; font-size:0.95rem;">⚠️ Arquivo aberto localmente</strong><br>
+      Para o QR Code funcionar no celular, o formulário precisa estar em um servidor.<br><br>
+      <strong>Como fazer:</strong><br>
+      1. Feche esta janela<br>
+      2. Execute o arquivo <strong>iniciar_servidor_epi.bat</strong> na mesma pasta<br>
+      3. Anote o endereço exibido (ex: <code>http://192.168.1.10:8080/form_epi.html</code>)<br>
+      4. Reabra o formulário por esse endereço no navegador<br>
+      5. Volte nesta aba — o QR Code será gerado automaticamente
+    </div>
+
+    <div id="qr-ready" style="display:none; text-align:center;">
+      <p style="color:#555; font-size:0.9rem; margin-bottom:20px;">Escaneie o QR Code com o celular (mesma rede Wi-Fi)</p>
+      <div id="qrcode-display">
+        <div id="qrcode"></div>
+      </div>
+      <p id="qr-url" style="font-size:0.78rem; color:#aaa; margin-top:12px; word-break:break-all; max-width:400px; margin-left:auto; margin-right:auto;"></p>
+      <button class="btn-print" onclick="window.print()" style="margin-top:16px;">🖨 Imprimir QR Code</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════
+const TL_DATA = {
+  "ANTHONY": [
+    "RAILANE DE MELO SAMPAIO","SANDRO CANDIDO RODRIGUES DE SOUZA","BRUNA KARLA DA SILVA FERREIRA PASSOS",
+    "CAILANE ANDRADE SOUZA","CAMILA SANTANA ROCHA","DAIANA DE JESUS SANTANA","DEIDIANE MOREIRA COSTA SANTOS",
+    "DULCINEIA BONFIM TELES","EDMILTON JANIO SOUZA COSTA","ELIZANGELA LANDIN GARCIA","FABIOLA FERNANDES GOMES",
+    "LIDIANY DAS GRACAS BARCELOS LIMA","MARCIA RAMOS DE OLIVEIRA","NATALIA SOUZA CAROLA","REGIENE SILVA NEVES",
+    "RENATA CURTO CLETO","ROMARIO BARBOSA DE OLIVEIRA","RUAN HENRIQUE RAMALHO GONCALVES","SARA PEREIRA RODRIGUES",
+    "SHEYLA APARECIDA BARBOSA DOS SANTOS","THAIS CARDOSO DA SILVA SANTOS","THAMIRIS DA PENHA ROSA",
+    "THAYNA LOPES RODRIGUES","VIVIANY SANCHES SILVA","WESLEY PEREIRA DA SILVA"
+  ],
+  "LEANDRO": [
+    "ADRIELE CONCEICAO ROCHA","ANA CRISTINA MIRANDA APRIJO","ANA PAULA DE SOUZA VERDAN","ANANEIA GOMES DA SILVA",
+    "CARLA BATISTA SANTOS","CLARA CRISTINA ROCHA MARQUES","CRISTIANO RIGAO","GABRIEL NOBRE MOROZESKY",
+    "GABRIELA COSTA PINTO SETRENO SILVA","GABRIELA DE SOUZA OLIVEIRA","GEIZA SOUZA DE OLIVEIRA",
+    "GIOVANIA RAMOS DA SILVA","JESSICA FREIRE NASCIMENTO","KAILLANY DA SILVA CROUCHOUD","LEIA DA FONSECA MOREIRA",
+    "LETICIA FONSECA DE OLIVEIRA","LORENA DE JESUS MESTRE","LUAN HENRIQUE REIS ANDRADE",
+    "LUCIANA GREICE SOUZA FERREIRA","SILVANA SOUZA DA SILVA"
+  ],
+  "DOUGLAS": [
+    "ALCILENE RIBEIRO","AMANDA TRINDADE DOS SANTOS","ANA MOSER LIMA DO VALE","ANA PAULA DE OLIVEIRA",
+    "BRUNA QUERINO RICATO","BRUNA SALES","CELIO SCHULTZ","CLAINE RAICA ROSA DE SOUZA","CRISLANE PEREIRA LEAL",
+    "CRISLEIA SILVA SANTOS","CRISTIANE DA SILVA","DEIVID PEREIRA","EDIANE NASCIMENTO DOS SANTOS",
+    "ELOIZA FERNANDES BIONDI","ESTER LEMOS DE SOUZA","FELIPE GABRIEL MATOS OLIVEIRA","GUILHERME CORDEIRO TOLEDO",
+    "GUILHERME KAWAN LEANDRO DOS SANTOS","GUILHERMY KAUA SCHMILDT FERREIRA","HERCOLLYS VASCONCELOS DE SOUZA",
+    "JAQUELINE SOARES SANTOS","JESSICA MARIA DA COSTA GUIMARAES","JHONATAS SANTOS SANTANA","JOYCE SANTOS DE ASSIS",
+    "LEANDRA LIRIO QUEIROZ","LETICIA OLIVEIRA DOS SANTOS","LUCAS OLIVEIRA DA SILVA","LUCIANO DOS SANTOS",
+    "MARIELI CARES DE MATTOS","MAYARA FERNANDES BOLZAN","NILCEIA APARECIDA DE OLIVEIRA FREITAS","NILSON ASSIS",
+    "RAISSA ARAUJO PESSOA","RUBENS RODRIGO ROCHA DA SILVA","SANNIYURISS BERNARDES DOS REIS",
+    "TAMIRES CRISTINA DOS SANTOS","THIAGO LISBOA RUFINO","UEMERSON SANTOS GOMES","VALDIRENE MARTINS SOARES",
+    "VINICIUS SATURNINO DE PAULA","WELLINGTON SILVA RIBEIRO"
+  ],
+  "ELIAS": [
+    "ALESSANDRO PEREIRA DE SIQUEIRA","ANA CRISTINA SANTOS DA SILVA","ENZO RODRIGUES VIEIRA","ERICK DOS SANTOS DA SILVA",
+    "GLENDA RESHLEY DE SANTANA FRAZAO","JOYCE MARTINS","LEONI KAIAN FILLIPHO COSTA DE GOIS",
+    "MARIA ESTELA GONCALVES BARBOSA","MATEUS MARTINS DA SILVA","NATA FONSECA DE OLIVEIRA",
+    "PEDRO HENRIQUE FERREIRA ROCHA","RAIANE MIRANDA APRIJO","WAGNER COSTA GONCALVES","WELBERTH CESAR DOS SANTOS RODRIGUES"
+  ],
+  "KETHLYN": [
+    "ALESSANDRA SILVA DOS SANTOS PRATTI","DOUGLAS FILIPE SANTOS ARRUDA","JAMILE TEIXEIRA DOS SANTOS",
+    "KAUA LAZARO DA SILVA","PATRICIA OLIVEIRA APOLICARPO","RENDRYCK DANIEL AMANCIO RIBEIRO DE SOUZA",
+    "VINICIUS JACINTO LOUZADA","VIVIANE MELO DOS SANTOS"
+  ],
+  "NATANAEL": [
+    "DEYVISSON IZAIAS GOULART","ELIEL JORGE GONCALVES","EVELIN VITORIA OLIVEIRA DOS SANTOS","GABRIEL LIMA SANTOS",
+    "GIZELE NEVES BRAUN","JANETE DOS SANTOS LIRIO","JEAN DA SILVA PIRES","JULIA TERESA",
+    "LUAN DOS SANTOS CORDEIRO","LUCIANA DO NASCIMENTO BATISTA","PABLO HENRIQUE MACHADO ARAUJO","THAUANA FRANKLIN"
+  ],
+  "RAFAEL": [
+    "ADRIANO KAIQUE GOMES ARAUJO","ANA PAULA DE SOUZA","CARLOS LEONARDO COUTINHO DUARTE","CAROLINA PRADO DOS SANTOS",
+    "DORALICE DE ALMEIDA CAMPOS","EVILASIO MANOEL DA SILVA FILHO","FELIPE FERREIRA SANTOS","GABRIELLY FERREIRA DA SILVA",
+    "HERBERT PINHEIRO PEREIRA","JENIVALDO ALMEIDA DOS SANTOS","JENNIFER DOS SANTOS TEIXE","JONATHAN WILLIAM RODRIGUES",
+    "KHYSSIANE DE SOUZA SOARES","LARA LEANDRA DE AZEVEDO LIMA","LUDMILA DA SILVA VEIGA","NATHAN OLEGARIO COSTA MATTOS",
+    "PEDRO NOBRES DE FARIA","RAFAELA RAMOS DA SILVA","RUTILEA SILVA DE ANDRADE","SIDILANY MARQUETE GOMES",
+    "VICTOR GABRIEL FERNANDES ALVES","VINICIUS MACIEL MARINHO","WESLEY PEREIRA DOS SANTOS"
+  ]
+};
+
+const EPIS = ["Luva","Bota","Calça","Camisa","Camisa de Brigada","Colete TL","Colete OPS","Moletom"];
+
+// ═══════════════════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════════════════
+const STORAGE_KEY = 'epi_records_xes1';
+
+function getRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e) { return []; }
+}
+function saveRecord(rec) {
+  const records = getRecords();
+  records.unshift(rec);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+function deleteRecord(id) {
+  const records = getRecords().filter(r => r.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-date').value = today;
+
+  // Populate TL selectors
+  const selTL = document.getElementById('sel-tl');
+  const filterTL = document.getElementById('filter-tl');
+  Object.keys(TL_DATA).sort().forEach(tl => {
+    selTL.innerHTML += `<option value="${tl}">${tl}</option>`;
+    filterTL.innerHTML += `<option value="${tl}">${tl}</option>`;
+  });
+
+  // EPI filter
+  const filterEpi = document.getElementById('filter-epi');
+  EPIS.forEach(e => filterEpi.innerHTML += `<option value="${e}">${e}</option>`);
+
+  // Build EPI grid
+  const grid = document.getElementById('epi-grid');
+  const SIZES_LETRA = ['P','M','G','GG','XG'];
+  const SIZES_BOTA = Array.from({length: 17}, (_, i) => String(30 + i)); // 30–46
+  EPIS.forEach(epi => {
+    const id = 'epi_' + epi.replace(/\s/g,'_');
+    const sizes = epi === 'Bota' ? SIZES_BOTA : SIZES_LETRA;
+    const isNumeric = epi === 'Bota';
+    const sizeBtns = sizes.map(s =>
+      `<button type="button" class="size-btn${isNumeric ? ' num' : ''}" data-epi="${id}" data-size="${s}" onclick="selectSize(this)">${s}</button>`
+    ).join('');
+    grid.innerHTML += `
+      <div class="epi-item">
+        <label><input type="checkbox" id="${id}" value="${epi}" /> ${epi}</label>
+        <div class="size-row">${sizeBtns}</div>
+        <div class="qty-row">
+          <input type="number" id="qty_${id}" value="1" min="1" max="20" />
+          <span>un.</span>
+        </div>
+      </div>`;
+  });
+
+  renderHistory();
+  renderStats();
+  generateQR();
+});
+
+// ═══════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'stats') renderStats();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MOTIVO SELECTOR
+// ═══════════════════════════════════════════════════════
+function selectMotivo(btn) {
+  document.querySelectorAll('.motivo-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function getMotivo() {
+  const btn = document.querySelector('.motivo-btn.selected');
+  return btn ? btn.dataset.motivo : null;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SIZE SELECTOR
+// ═══════════════════════════════════════════════════════
+function selectSize(btn) {
+  const epiId = btn.dataset.epi;
+  // Deselect siblings
+  document.querySelectorAll(`.size-btn[data-epi="${epiId}"]`).forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function getSelectedSize(id) {
+  const btn = document.querySelector(`.size-btn[data-epi="${id}"].selected`);
+  return btn ? btn.dataset.size : null;
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORM LOGIC
+// ═══════════════════════════════════════════════════════
+function onTLChange() {
+  const tl = document.getElementById('sel-tl').value;
+  const sel = document.getElementById('sel-collab');
+  sel.innerHTML = '<option value="">— Selecione o colaborador —</option>';
+  if (!tl) return;
+  TL_DATA[tl].sort().forEach(name => {
+    sel.innerHTML += `<option value="${name}">${name}</option>`;
+  });
+  document.getElementById('collab-info').classList.remove('visible');
+}
+
+function onCollabChange() {
+  const collab = document.getElementById('sel-collab').value;
+  const info = document.getElementById('collab-info');
+  if (!collab) { info.classList.remove('visible'); return; }
+
+  const records = getRecords().filter(r => r.collab === collab);
+  const totalEpis = records.reduce((s, r) => s + r.epis.reduce((a, e) => a + e.qty, 0), 0);
+  const totalReg = records.length;
+  info.classList.add('visible');
+  info.innerHTML = `<strong>${collab}</strong><br>Retiradas anteriores: <strong>${totalReg}</strong> registro(s) &nbsp;|&nbsp; Total de EPIs: <strong>${totalEpis}</strong> peça(s)`;
+}
+
+function submitForm() {
+  const date = document.getElementById('inp-date').value;
+  const tl = document.getElementById('sel-tl').value;
+  const collab = document.getElementById('sel-collab').value;
+  const obs = document.getElementById('inp-obs').value.trim();
+
+  if (!date) return showToast('⚠ Informe a data da retirada');
+  if (!tl) return showToast('⚠ Selecione o Team Leader');
+  if (!collab) return showToast('⚠ Selecione o colaborador');
+
+  const epis = [];
+  let missingSizes = [];
+  EPIS.forEach(epi => {
+    const id = 'epi_' + epi.replace(/\s/g,'_');
+    const cb = document.getElementById(id);
+    if (cb && cb.checked) {
+      const qty = parseInt(document.getElementById('qty_' + id).value) || 1;
+      const size = getSelectedSize(id);
+      if (!size) missingSizes.push(epi);
+      epis.push({ name: epi, qty, size });
+    }
+  });
+
+  if (epis.length === 0) return showToast('⚠ Selecione ao menos um EPI');
+  if (missingSizes.length > 0) return showToast('⚠ Selecione o tamanho: ' + missingSizes.join(', '));
+
+  const motivo = getMotivo();
+  if (!motivo) return showToast('⚠ Selecione o motivo da retirada');
+
+  const rec = {
+    id: Date.now().toString(),
+    date, tl, collab, epis, motivo, obs,
+    createdAt: new Date().toISOString()
+  };
+  saveRecord(rec);
+
+  // Reset
+  EPIS.forEach(epi => {
+    const id = 'epi_' + epi.replace(/\s/g,'_');
+    const cb = document.getElementById(id);
+    if (cb) { cb.checked = false; }
+    const qty = document.getElementById('qty_' + id);
+    if (qty) qty.value = 1;
+    document.querySelectorAll(`.size-btn[data-epi="${id}"]`).forEach(b => b.classList.remove('selected'));
+  });
+  document.querySelectorAll('.motivo-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('inp-obs').value = '';
+  onCollabChange();
+
+  showToast('✅ Retirada registrada com sucesso!');
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORY
+// ═══════════════════════════════════════════════════════
+function renderHistory() {
+  const filterTL = document.getElementById('filter-tl').value;
+  const filterEpi = document.getElementById('filter-epi').value;
+  let records = getRecords();
+
+  if (filterTL) records = records.filter(r => r.tl === filterTL);
+  if (filterEpi) records = records.filter(r => r.epis.some(e => e.name === filterEpi));
+
+  const container = document.getElementById('history-container');
+
+  if (records.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📭</div>Nenhum registro encontrado.</div>`;
+    return;
+  }
+
+  // Group by TL
+  const byTL = {};
+  records.forEach(r => {
+    if (!byTL[r.tl]) byTL[r.tl] = [];
+    byTL[r.tl].push(r);
+  });
+
+  let html = '';
+  Object.keys(byTL).sort().forEach(tl => {
+    const recs = byTL[tl];
+    const totalEpis = recs.reduce((s,r) => s + r.epis.reduce((a,e) => a+e.qty,0), 0);
+    html += `<div class="tl-section">
+      <div class="tl-header" onclick="toggleTL(this)">
+        TL: ${tl}
+        <span class="tl-count">${recs.length} reg. · ${totalEpis} EPIs</span>
+      </div>
+      <div class="tl-body">`;
+    recs.forEach(r => {
+      const dateDisplay = r.date ? r.date.split('-').reverse().join('/') : '';
+      const totalQty = r.epis.reduce((a,e) => a+e.qty, 0);
+      const epiTags = r.epis.map(e => `<span class="epi-tag">${e.name}${e.size ? ' <span style="background:#FFE600;color:#333;border-radius:10px;padding:1px 6px;font-size:0.74rem">' + e.size + '</span>' : ''} <span class="qty">×${e.qty}</span></span>`).join('');
+      html += `<div class="record-item">
+        <div class="record-top">
+          <span class="record-name">${r.collab}</span>
+          <span class="record-date">${dateDisplay} <button class="btn-del" onclick="delRecord('${r.id}')" title="Excluir">✕</button></span>
+        </div>
+        <div class="record-epis">${epiTags}</div>
+        <div class="record-total">Total: ${totalQty} peça(s) &nbsp;·&nbsp; <strong>${r.motivo || '—'}</strong>${r.obs ? ' · ' + r.obs : ''}</div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  container.innerHTML = html;
+}
+
+function toggleTL(el) {
+  const body = el.nextElementSibling;
+  body.style.display = body.style.display === 'none' ? '' : 'none';
+}
+
+function delRecord(id) {
+  if (!confirm('Excluir este registro?')) return;
+  deleteRecord(id);
+  renderHistory();
+  renderStats();
+  showToast('🗑 Registro excluído');
+}
+
+// ═══════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════
+function renderStats() {
+  const records = getRecords();
+  const totalReg = records.length;
+  const totalEpis = records.reduce((s,r) => s + r.epis.reduce((a,e) => a+e.qty,0), 0);
+  const collabs = new Set(records.map(r => r.collab)).size;
+  const tls = new Set(records.map(r => r.tl)).size;
+
+  document.getElementById('stats-top').innerHTML = `
+    <div class="stat-card"><div class="num">${totalReg}</div><div class="lbl">Registros</div></div>
+    <div class="stat-card"><div class="num">${totalEpis}</div><div class="lbl">EPIs entregues</div></div>
+    <div class="stat-card"><div class="num">${collabs}</div><div class="lbl">Colaboradores</div></div>
+    <div class="stat-card"><div class="num">${tls}</div><div class="lbl">TLs ativos</div></div>`;
+
+  // Per-collaborator stats
+  const collabMap = {};
+  records.forEach(r => {
+    if (!collabMap[r.collab]) collabMap[r.collab] = { tl: r.tl, total: 0, regs: 0 };
+    collabMap[r.collab].total += r.epis.reduce((a,e) => a+e.qty,0);
+    collabMap[r.collab].regs++;
+  });
+
+  const sorted = Object.entries(collabMap).sort((a,b) => b[1].total - a[1].total);
+  const tbody = document.getElementById('collab-stats-body');
+  if (sorted.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px">Nenhum dado ainda</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sorted.map(([name, d]) =>
+    `<tr>
+      <td>${name}</td>
+      <td>${d.tl}</td>
+      <td><span class="badge">${d.total}</span></td>
+      <td>${d.regs}</td>
+    </tr>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  QR CODE
+// ═══════════════════════════════════════════════════════
+function generateQR() {
+  const url = window.location.href.split('?')[0].split('#')[0];
+  const isLocal = url.startsWith('file://') || url.startsWith('blob:');
+
+  if (isLocal) {
+    document.getElementById('qr-alert-local').style.display = 'block';
+    document.getElementById('qr-ready').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('qr-alert-local').style.display = 'none';
+  document.getElementById('qr-ready').style.display = 'block';
+  document.getElementById('qr-url').textContent = url;
+
+  const qrdiv = document.getElementById('qrcode');
+  qrdiv.innerHTML = '';
+  try {
+    new QRCode(qrdiv, {
+      text: url,
+      width: 240,
+      height: 240,
+      colorDark: "#333333",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } catch(e) {
+    qrdiv.innerHTML = '<p style="color:#555;font-size:0.85rem;padding:20px">URL: <strong>' + url + '</strong></p>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  EXPORT CSV
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  const records = getRecords();
+  if (records.length === 0) return showToast('⚠ Nenhum registro para exportar');
+  let csv = 'Data;TL;Colaborador;EPI;Tamanho;Quantidade;Motivo;Observacao\n';
+  records.forEach(r => {
+    r.epis.forEach(e => {
+      csv += `"${r.date}";"${r.tl}";"${r.collab}";"${e.name}";"${e.size || ''}";"${e.qty}";"${r.motivo || ''}";"${r.obs || ''}"\n`;
+    });
+  });
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'retirada_epi_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+
+<style>
+@media print {
+  header, .tabs, #tab-form, #tab-history, #tab-stats { display: none !important; }
+  #tab-qr { display: block !important; padding: 0; }
+  #qr-section { padding: 20px; }
+  .btn-print { display: none; }
+  body { background: white; }
+}
+</style>
+</body>
+</html>
